@@ -1,6 +1,7 @@
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
+from locators.base_page_locators import BasePageLocators
 
 
 class BasePage:
@@ -29,7 +30,7 @@ class BasePage:
         
         # Для Firefox: ждём исчезновения overlay перед кликом
         if wait_for_overlay:
-            overlay_locator = (By.CSS_SELECTOR, "div[class*='Modal_modal_overlay']")
+            overlay_locator = BasePageLocators.MODAL_OVERLAY
             try:
                 # Ждём, пока все overlay исчезнут
                 def no_overlays(driver):
@@ -81,3 +82,79 @@ class BasePage:
     def get_element_attribute(self, locator, attribute):
         """Получить значение атрибута элемента"""
         return self.find_element(locator).get_attribute(attribute)
+    
+    def wait_for_url_change(self, old_url, timeout=10):
+        """
+        Ждет изменения URL
+        
+        Args:
+            old_url: Старый URL
+            timeout: Время ожидания в секундах
+        
+        Returns:
+            bool: True если URL изменился, False если вышло время ожидания
+        """
+        try:
+            WebDriverWait(self.driver, timeout).until(
+                lambda d: d.current_url != old_url
+            )
+            return True
+        except:
+            return False
+    
+    def wait_for_url_contains(self, url_part, timeout=10):
+        """
+        Ждет, пока URL не будет содержать указанную часть
+        
+        Args:
+            url_part: Часть URL для проверки
+            timeout: Время ожидания в секундах
+        
+        Returns:
+            bool: True если URL содержит часть, False если вышло время ожидания
+        """
+        try:
+            WebDriverWait(self.driver, timeout).until(
+                lambda d: url_part in d.current_url
+            )
+            return True
+        except:
+            return False
+    
+    def scroll_to_element(self, element):
+        """
+        Прокручивает страницу к элементу
+        
+        Args:
+            element: WebElement для прокрутки
+        """
+        self.driver.execute_script("arguments[0].scrollIntoView(true);", element)
+
+    def get_wait(self, timeout=10):
+        """Получить WebDriverWait с нужным таймаутом"""
+        return WebDriverWait(self.driver, timeout)
+
+    def wait_until(self, condition, timeout=10):
+        """Условное ожидание с возможностью указать таймаут"""
+        return self.get_wait(timeout).until(condition)
+
+    def execute_script(self, script, *args):
+        """Выполнить JavaScript с аргументами"""
+        return self.driver.execute_script(script, *args)
+
+    def get_capabilities(self):
+        """Получить capabilities браузера"""
+        return getattr(self.driver, "capabilities", {}) or {}
+
+    def is_firefox(self):
+        """Проверить, что тест запущен во Firefox"""
+        return "firefox" in self.get_capabilities().get("browserName", "").lower()
+
+    def get_action_chains(self):
+        """Получить ActionChains, связанные с текущим драйвером"""
+        from selenium.webdriver import ActionChains
+        return ActionChains(self.driver)
+
+    def get_current_url(self):
+        """Вернуть текущий URL"""
+        return self.driver.current_url

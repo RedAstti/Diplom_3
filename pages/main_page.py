@@ -1,46 +1,16 @@
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.support.ui import WebDriverWait
 from pages.base_page import BasePage
+from locators.main_page_locators import MainPageLocators
+from data import URLs
 
 
 class MainPage(BasePage):
     """Page Object для главной страницы - конструктора бургеров"""
 
     # URL
-    URL = "https://stellarburgers.education-services.ru/"
-
-    # Локаторы навигации
-    CONSTRUCTOR_LINK = (By.XPATH, "//p[text()='Конструктор']")
-    FEED_LINK = (By.XPATH, "//p[text()='Лента Заказов']")
-    ACCOUNT_LINK = (By.XPATH, "//p[text()='Личный Кабинет']")
-
-    # Локаторы разделов конструктора
-    BUNS_SECTION = (By.XPATH, "//span[text()='Булки']")
-    SAUCES_SECTION = (By.XPATH, "//span[text()='Соусы']")
-    FILLINGS_SECTION = (By.XPATH, "//span[text()='Начинки']")
-
-    # Локаторы ингредиентов
-    INGREDIENT_ITEM = (By.CSS_SELECTOR, "a[class*='BurgerIngredient']")
-    FIRST_INGREDIENT = (By.XPATH, "(//a[contains(@class, 'BurgerIngredient')])[1]")
-
-    # Локаторы модального окна с деталями ингредиента
-    MODAL_WINDOW = (By.XPATH, "//h2[text()='Детали ингредиента']")
-    MODAL_TITLE = (By.XPATH, "//h2[text()='Детали ингредиента']")
-    MODAL_CLOSE_BUTTON = (By.XPATH, "//section[contains(@class, 'Modal')]//button[@type='button']")
-    MODAL_INGREDIENT_NAME = (By.XPATH, "//h2[text()='Детали ингредиента']/following-sibling::p")
-
-    # Локаторы конструктора и счетчиков
-    CONSTRUCTOR_AREA = (By.CSS_SELECTOR, "section[class*='BurgerConstructor']")
-    INGREDIENT_COUNTER = (By.CSS_SELECTOR, "p[class*='counter_counter__num']")
-
-    # Локаторы для оформления заказа
-    ORDER_BUTTON = (By.XPATH, "//button[text()='Оформить заказ']")
-    ORDER_NUMBER_MODAL = (By.XPATH, "//h2[contains(text(), 'идентификатор заказа')]")
-    ORDER_NUMBER_TEXT = (By.XPATH,
-                         "//h2[contains(text(), 'идентификатор заказа')]/parent::div//p[contains(@class, 'text_type_digits-large')]")
-    MODAL_OVERLAY = (By.CSS_SELECTOR, "div[class*='Modal_modal_overlay']")
-    ORDER_MODAL_CLOSE = (By.XPATH, "//section[contains(@class, 'Modal')]//button[@type='button']")
+    URL = URLs.MAIN
+    locators = MainPageLocators
 
     def open_main_page(self):
         """Открыть главную страницу"""
@@ -48,37 +18,37 @@ class MainPage(BasePage):
 
     def click_constructor(self):
         """Кликнуть на 'Конструктор'"""
-        self.click_element(self.CONSTRUCTOR_LINK)
+        self.click_element(self.locators.CONSTRUCTOR_LINK)
 
     def click_feed(self):
         """Кликнуть на 'Лента Заказов'"""
-        self.click_element(self.FEED_LINK)
+        self.click_element(self.locators.FEED_LINK)
 
     def click_first_ingredient(self):
         """Кликнуть на первый ингредиент"""
-        self.click_element(self.FIRST_INGREDIENT)
+        self.click_element(self.locators.FIRST_INGREDIENT)
 
     def is_modal_visible(self):
         """Проверить, видно ли модальное окно"""
-        return self.is_element_visible(self.MODAL_WINDOW, timeout=10)
+        return self.is_element_visible(self.locators.MODAL_WINDOW, timeout=10)
 
     def close_modal(self):
         """Закрыть модальное окно, ожидая исчезновения overlay"""
         # Ждём, пока overlay исчезнет (либо станет невидимым, либо исчезнет из DOM)
         try:
-            self.wait.until(EC.invisibility_of_element_located(self.MODAL_OVERLAY))
+            self.wait.until(EC.invisibility_of_element_located(self.locators.MODAL_OVERLAY))
         except:
             # Если overlay не исчезает, пробуем ждать по-другому
-            WebDriverWait(self.driver, 10).until(
-                EC.element_to_be_clickable(self.ORDER_MODAL_CLOSE)
+            self.get_wait(10).until(
+                EC.element_to_be_clickable(self.locators.ORDER_MODAL_CLOSE)
             )
 
         # Теперь кликаем по кнопке закрытия
-        self.click_element(self.ORDER_MODAL_CLOSE)
+        self.click_element(self.locators.ORDER_MODAL_CLOSE)
 
     def is_modal_closed(self):
         """Проверить, что модальное окно закрыто"""
-        return self.is_element_invisible(self.MODAL_WINDOW, timeout=10)
+        return self.is_element_invisible(self.locators.MODAL_WINDOW, timeout=10)
 
     def get_ingredient_counter_value(self, ingredient_index=1):
         """Получить значение счетчика ингредиента"""
@@ -93,17 +63,15 @@ class MainPage(BasePage):
         Перетащить ингредиент в конструктор.
         Использует разные методы для Chrome и Firefox.
         """
-        from selenium.webdriver import ActionChains
-
-        is_firefox = 'firefox' in self.driver.capabilities.get('browserName', '').lower()
+        is_firefox = self.is_firefox()
 
         ingredient_locator = (By.XPATH, f"(//a[contains(@class, 'BurgerIngredient')])[{ingredient_index}]")
         ingredient = self.find_element(ingredient_locator)
-        constructor = self.find_element(self.CONSTRUCTOR_AREA)
+        constructor = self.find_element(self.locators.CONSTRUCTOR_AREA)
 
         if is_firefox:
             # Для Firefox используем JavaScript drag and drop
-            self.driver.execute_script("""
+            self.execute_script("""
                 const ingredient = arguments[0];
                 const constructor = arguments[1];
 
@@ -136,14 +104,10 @@ class MainPage(BasePage):
             """, ingredient, constructor)
         else:
             # Для Chrome используем ActionChains (как было)
-            actions = ActionChains(self.driver)
+            actions = self.get_action_chains()
             actions.click_and_hold(ingredient).pause(0.5)
             actions.move_to_element(constructor).pause(0.5)
             actions.release().perform()
-
-    def get_current_url(self):
-        """Получить текущий URL"""
-        return self.driver.current_url
 
     def create_order(self):
         """
@@ -157,11 +121,11 @@ class MainPage(BasePage):
         self.drag_ingredient_to_constructor(ingredient_index=4)
 
         # Ждём, пока кнопка станет кликабельной
-        self.wait.until(EC.element_to_be_clickable(self.ORDER_BUTTON))
+        self.wait.until(EC.element_to_be_clickable(self.locators.ORDER_BUTTON))
 
         # Ждём, пока все overlay исчезнут (если они есть)
         def no_overlays_blocking(driver):
-            overlays = driver.find_elements(*self.MODAL_OVERLAY)
+            overlays = driver.find_elements(*self.locators.MODAL_OVERLAY)
             if not overlays:
                 return True
             # Проверяем, что все overlay либо невидимы, либо не перекрывают кнопку
@@ -178,18 +142,17 @@ class MainPage(BasePage):
 
         # Теперь кликаем по кнопке
         try:
-            button = self.find_element(self.ORDER_BUTTON)
+            button = self.find_element(self.locators.ORDER_BUTTON)
             button.click()
         except Exception:
             # Если обычный клик не сработал, используем JavaScript
-            button = self.find_element(self.ORDER_BUTTON)
-            self.driver.execute_script("arguments[0].click();", button)
+            button = self.find_element(self.locators.ORDER_BUTTON)
+            self.execute_script("arguments[0].click();", button)
 
         # Ждём появления номера заказа (до 30 секунд)
-        order_number_locator = (By.XPATH,
-                                "//p[text()='идентификатор заказа']/preceding-sibling::*[contains(@class, 'text') and contains(@class, 'digits')]")
+        order_number_locator = self.locators.ORDER_NUMBER_TEXT
 
-        long_wait = WebDriverWait(self.driver, 30)
+        long_wait = self.get_wait(30)
 
         # Кастомное условие ожидания - номер не должен быть "9999"
         def wait_for_real_order_number(driver):
@@ -208,6 +171,4 @@ class MainPage(BasePage):
 
     def get_order_number(self):
         """Получить номер заказа из модального окна"""
-        order_number_locator = (
-        By.XPATH, "//p[text()='идентификатор заказа']/preceding-sibling::*[contains(@class, 'digits')]")
-        return self.get_text(order_number_locator)
+        return self.get_text(self.locators.ORDER_NUMBER_TEXT)

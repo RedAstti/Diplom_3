@@ -2,7 +2,7 @@ import allure
 import pytest
 from pages.main_page import MainPage
 from pages.feed_page import FeedPage
-from data import EXPECTED_URLS
+from data import URLs
 
 
 @allure.feature('Основная функциональность')
@@ -29,8 +29,8 @@ class TestNavigation:
         
         with allure.step('Проверяем, что перешли на главную страницу'):
             current_url = main_page.get_current_url()
-            assert current_url == EXPECTED_URLS['main'], \
-                f"Ожидаемый URL: {EXPECTED_URLS['main']}, получен: {current_url}"
+            assert current_url == URLs.MAIN, \
+                f"Ожидаемый URL: {URLs.MAIN}, получен: {current_url}"
     
     @allure.title('Переход по клику на "Лента заказов"')
     @allure.description('Проверяем, что клик по ссылке "Лента заказов" переводит на страницу ленты')
@@ -51,8 +51,8 @@ class TestNavigation:
         with allure.step('Проверяем, что перешли на страницу ленты заказов'):
             feed_page = FeedPage(driver)
             current_url = feed_page.get_current_url()
-            assert current_url == EXPECTED_URLS['feed'], \
-                f"Ожидаемый URL: {EXPECTED_URLS['feed']}, получен: {current_url}"
+            assert current_url == URLs.FEED, \
+                f"Ожидаемый URL: {URLs.FEED}, получен: {current_url}"
 
 
 @allure.feature('Основная функциональность')

@@ -7,7 +7,6 @@ from webdriver_manager.firefox import GeckoDriverManager
 from pages.registration_page import RegistrationPage
 from pages.login_page import LoginPage
 from helpers.generators import generate_email, generate_password, generate_name
-from data import BASE_URL
 
 
 @pytest.fixture(params=["chrome", "firefox"])

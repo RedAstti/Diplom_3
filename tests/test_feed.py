@@ -2,7 +2,6 @@ import allure
 import pytest
 from selenium import webdriver
 
-from data import BASE_URL
 from pages.main_page import MainPage
 from pages.feed_page import FeedPage
 
